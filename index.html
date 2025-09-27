@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ping Pong Special</title>
+  <style>
+    body {
+      margin: 0;
+      background: #111;
+      color: white;
+      font-family: Arial, sans-serif;
+      overflow: hidden;
+    }
+    #menu {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      background: #111;
+    }
+    #menu h1 {
+      font-size: 3rem;
+      margin-bottom: 20px;
+    }
+    #menu button {
+      padding: 15px 30px;
+      margin: 10px;
+      font-size: 1.2rem;
+      border: none;
+      border-radius: 8px;
+      background: #333;
+      color: white;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    #menu button:hover {
+      transform: scale(1.1);
+      background: #555;
+    }
+    canvas {
+      display: none;
+      background: black;
+    }
+  </style>
+</head>
+<body>
+  <div id="menu">
+    <h1>Ping Pong Special</h1>
+    <button id="startBtn">Start Game</button>
+  </div>
+  <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+  <script>
+    const menu = document.getElementById("menu");
+    const startBtn = document.getElementById("startBtn");
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let leftPaddle = { x: 30, y: canvas.height / 2 - 50, w: 15, h: 100, dy: 0, power: false };
+    let rightPaddle = { x: canvas.width - 45, y: canvas.height / 2 - 50, w: 15, h: 100, dy: 0, power: false };
+    let ball = { x: canvas.width / 2, y: canvas.height / 2, r: 10, dx: 4, dy: 4, speed: 4 };
+    let keys = {};
+    let leftPowerCooldown = 0;
+    let rightPowerCooldown = 0;
+
+    function drawPaddle(p) {
+      ctx.fillStyle = "white";
+      ctx.fillRect(p.x, p.y, p.w, p.h);
+    }
+
+    function drawBall() {
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+      ctx.fillStyle = "white";
+      ctx.fill();
+      ctx.closePath();
+    }
+
+    function resetBall() {
+      ball.x = canvas.width / 2;
+      ball.y = canvas.height / 2;
+      ball.dx = 4 * (Math.random() > 0.5 ? 1 : -1);
+      ball.dy = 4 * (Math.random() > 0.5 ? 1 : -1);
+    }
+
+    function update() {
+      // move paddles
+      if (keys["w"] && leftPaddle.y > 0) leftPaddle.y -= 6;
+      if (keys["s"] && leftPaddle.y < canvas.height - leftPaddle.h) leftPaddle.y += 6;
+      if (keys["ArrowUp"] && rightPaddle.y > 0) rightPaddle.y -= 6;
+      if (keys["ArrowDown"] && rightPaddle.y < canvas.height - rightPaddle.h) rightPaddle.y += 6;
+
+      // activate powers
+      if (keys["e"] && leftPowerCooldown <= 0) {
+        ball.dx *= 1.5;
+        leftPowerCooldown = 300;
+      }
+      if (keys["o"] && rightPowerCooldown <= 0) {
+        ball.dx *= 1.5;
+        rightPowerCooldown = 300;
+      }
+
+      if (leftPowerCooldown > 0) leftPowerCooldown--;
+      if (rightPowerCooldown > 0) rightPowerCooldown--;
+
+      // move ball
+      ball.x += ball.dx;
+      ball.y += ball.dy;
+
+      // wall collision
+      if (ball.y - ball.r < 0 || ball.y + ball.r > canvas.height) {
+        ball.dy *= -1;
+      }
+
+      // paddle collisions
+      if (
+        ball.x - ball.r < leftPaddle.x + leftPaddle.w &&
+        ball.y > leftPaddle.y &&
+        ball.y < leftPaddle.y + leftPaddle.h
+      ) {
+        let hitPos = (ball.y - (leftPaddle.y + leftPaddle.h / 2)) / (leftPaddle.h / 2);
+        ball.dy = hitPos * 5;
+        ball.dx *= -1;
+      }
+
+      if (
+        ball.x + ball.r > rightPaddle.x &&
+        ball.y > rightPaddle.y &&
+        ball.y < rightPaddle.y + rightPaddle.h
+      ) {
+        let hitPos = (ball.y - (rightPaddle.y + rightPaddle.h / 2)) / (rightPaddle.h / 2);
+        ball.dy = hitPos * 5;
+        ball.dx *= -1;
+      }
+
+      // score reset
+      if (ball.x - ball.r < 0 || ball.x + ball.r > canvas.width) {
+        resetBall();
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawPaddle(leftPaddle);
+      drawPaddle(rightPaddle);
+      drawBall();
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    document.addEventListener("keydown", (e) => (keys[e.key] = true));
+    document.addEventListener("keyup", (e) => (keys[e.key] = false));
+
+    startBtn.addEventListener("click", () => {
+      menu.style.display = "none";
+      canvas.style.display = "block";
+      resetBall();
+      loop();
+    });
+  </script>
+</body>
+</html>
